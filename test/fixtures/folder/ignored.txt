@@ -1,0 +1,1 @@
+folder mode only reads *.json

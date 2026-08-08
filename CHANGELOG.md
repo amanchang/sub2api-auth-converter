@@ -3,6 +3,31 @@
 本專案遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] - 2026-08-09
+
+### Changed - BREAKING
+
+- 轉換實作由 Python 改為 Node（Node 18+），入口改為 `scripts/cli.mjs`；`scripts/convert_sub2api_auth.py` 已移除。
+  Conversion moved from Python to Node (18+). Entry point is now `scripts/cli.mjs`; `scripts/convert_sub2api_auth.py` was removed.
+- 呼叫方式改變：原 `& "<python>" ".../convert_sub2api_auth.py" ...` 改為 `node "<skill>/scripts/cli.mjs" ...`。旗標名稱與輸出格式不變。
+  Invocation changed; flag names and output shapes are unchanged.
+
+### Added
+
+- 網頁與 CLI 共用單一核心 `docs/core.mjs`，兩邊行為結構上不可能不同步。
+  A single shared core in `docs/core.mjs` backs both the CLI and the web page.
+- 線上轉換頁（GitHub Pages，`main / docs`）：https://amanchang.github.io/sub2api-auth-converter/
+  純瀏覽器端執行，載入後零對外請求。
+- `--on-invalid abort|skip`：`abort`（預設，維持既有行為）遇到第一筆不合格即中止；`skip` 轉換其餘記錄並回報被丟棄的原因。
+- 報告新增 `counts.unrecognized`，代表讀到但無法識別為帳號物件的節點數。
+- 黃金檔對比測試 `test/run.mjs`（零依賴）與 CI `.github/workflows/verify.yml`。黃金檔由移除前的 Python 版本產生。
+
+### Security
+
+- 頁面不上傳任何資料、無追蹤、無 Cookie；`localStorage` 僅存語言偏好。
+- 失敗記錄的 email 遮罩為 `b****@example.com`；不顯示任何 token 值或片段。
+- `docs/vendor/fflate.min.mjs` 版本固定，SHA256 記錄於 `docs/vendor/CHECKSUMS` 並由 CI 驗證。
+
 ## [1.0.0] - 2026-08-08
 
 ### Added

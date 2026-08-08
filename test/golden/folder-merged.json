@@ -1,0 +1,46 @@
+{
+  "type": "sub2api-data",
+  "version": 1,
+  "proxies": [],
+  "accounts": [
+    {
+      "name": "alpha@example.com",
+      "platform": "openai",
+      "type": "oauth",
+      "credentials": {
+        "access_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3Qta2V5LTEifQ.eyJpc3MiOiJodHRwczovL2F1dGgub3BlbmFpLmNvbSIsInN1YiI6InVzZXJfYWxwaGEiLCJpYXQiOjE3NjcyMjU2MDAsImV4cCI6MTc2NzMxMjAwMCwiaHR0cHM6Ly9hcGkub3BlbmFpLmNvbS9wcm9maWxlIjp7ImVtYWlsIjoiYWxwaGFAZXhhbXBsZS5jb20ifSwiaHR0cHM6Ly9hcGkub3BlbmFpLmNvbS9hdXRoIjp7ImNoYXRncHRfYWNjb3VudF9pZCI6ImFjY3QtYWxwaGEtMDAwMSJ9fQ.ZmFrZS1zaWduYXR1cmUtbm90LXZlcmlmaWVk",
+        "id_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3Qta2V5LTEifQ.eyJpc3MiOiJodHRwczovL2F1dGgub3BlbmFpLmNvbSIsInN1YiI6InVzZXJfYWxwaGEiLCJlbWFpbCI6ImFscGhhQGV4YW1wbGUuY29tIiwiaWF0IjoxNzY3MjI1NjAwLCJleHAiOjE3NjczMTIwMDB9.ZmFrZS1zaWduYXR1cmUtbm90LXZlcmlmaWVk",
+        "chatgpt_account_id": "acct-alpha-0001",
+        "client_id": "app_ALPHA0001",
+        "refresh_token": "rt_alpha_synthetic_0001",
+        "expires_at": "2026-01-02T08:00:00+08:00"
+      },
+      "extra": {
+        "email": "alpha@example.com"
+      },
+      "concurrency": 10,
+      "priority": 1,
+      "rate_multiplier": 1,
+      "auto_pause_on_expired": true
+    },
+    {
+      "name": "bravo@example.com",
+      "platform": "openai",
+      "type": "oauth",
+      "credentials": {
+        "access_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3Qta2V5LTEifQ.eyJpc3MiOiJodHRwczovL2F1dGgub3BlbmFpLmNvbSIsInN1YiI6InVzZXJfYnJhdm8iLCJpYXQiOjE3NjcyMjU2NjAsImV4cCI6MTc2NzMxMjA2MCwiaHR0cHM6Ly9hcGkub3BlbmFpLmNvbS9wcm9maWxlIjp7ImVtYWlsIjoiYnJhdm9AZXhhbXBsZS5jb20ifX0.ZmFrZS1zaWduYXR1cmUtbm90LXZlcmlmaWVk",
+        "id_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3Qta2V5LTEifQ.eyJpc3MiOiJodHRwczovL2F1dGgub3BlbmFpLmNvbSIsInN1YiI6InVzZXJfYnJhdm8iLCJlbWFpbCI6ImJyYXZvQGV4YW1wbGUuY29tIiwiaWF0IjoxNzY3MjI1NjYwLCJleHAiOjE3NjczMTIwNjB9.ZmFrZS1zaWduYXR1cmUtbm90LXZlcmlmaWVk",
+        "chatgpt_account_id": "acct-bravo-0002",
+        "client_id": "app_BRAVO0001",
+        "expires_at": "2026-01-02T08:01:00+08:00"
+      },
+      "extra": {
+        "email": "bravo@example.com"
+      },
+      "concurrency": 10,
+      "priority": 1,
+      "rate_multiplier": 1,
+      "auto_pause_on_expired": true
+    }
+  ]
+}

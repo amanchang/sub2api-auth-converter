@@ -10,19 +10,25 @@ description: Convert exported auth text, JSON, JSON Lines, folders of JSON files
 Use the bundled script for deterministic conversion. Merged mode writes the sub2api admin import payload object, not a bare JSON array, so the backend can import it directly.
 
 ```powershell
-& "<python>" "<skill>/scripts/convert_sub2api_auth.py" --input "<file-or-folder>" --mode merged --output "<output.json>"
+node "<skill>/scripts/cli.mjs" --input "<file-or-folder>" --mode merged --output "<output.json>"
 ```
 
 Use `--mode split` to write one `.json` per account, with filenames derived from each email address.
 
 ```powershell
-& "<python>" "<skill>/scripts/convert_sub2api_auth.py" --input "<file-or-folder>" --mode split --output-dir "<folder>"
+node "<skill>/scripts/cli.mjs" --input "<file-or-folder>" --mode split --output-dir "<folder>"
 ```
 
 When a reference JSON is provided by the user, pass it with `--reference`; the script will preserve that field order and only output those fields.
 
 ```powershell
-& "<python>" "<skill>/scripts/convert_sub2api_auth.py" --input "<file-or-folder>" --mode merged --output "<output.json>" --reference "<reference.json>"
+node "<skill>/scripts/cli.mjs" --input "<file-or-folder>" --mode merged --output "<output.json>" --reference "<reference.json>"
+```
+
+The default for unusable records is `--on-invalid abort`: conversion stops at the first record that is missing a required field. Pass `--on-invalid skip` to convert the remaining records and report what was dropped.
+
+```powershell
+node "<skill>/scripts/cli.mjs" --input "<file-or-folder>" --mode merged --output "<output.json>" --on-invalid skip
 ```
 
 ## Defaults
@@ -49,5 +55,7 @@ The script accepts these source shapes:
 - Do not print token values in status messages; report counts, file paths, and field names only.
 
 ## Script Notes
+
+Conversion rules live in `docs/core.mjs`; `scripts/cli.mjs` is a thin shell around it and the online page imports the same module, so CLI and page behaviour cannot diverge. Requires Node 18+ and has no dependencies.
 
 The script can infer `last_refresh` from access token `iat` and `expired` from access token `exp` when those fields are absent. It defaults `type` to `codex` and `password` to an empty string when unavailable. Empty `refresh_token` values are allowed, but omitted from merged account credentials so imports do not fail on blank refresh tokens.

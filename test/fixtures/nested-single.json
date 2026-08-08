@@ -1,0 +1,15 @@
+{
+  "client_id": "app_SINGLE001",
+  "accounts": [
+    {
+      "name": "charlie",
+      "credentials": {
+        "id_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3Qta2V5LTEifQ.eyJpc3MiOiJodHRwczovL2F1dGgub3BlbmFpLmNvbSIsInN1YiI6InVzZXJfY2hhcmxpZSIsImVtYWlsIjoiY2hhcmxpZUBleGFtcGxlLmNvbSIsImlhdCI6MTc2NzIyNTcyMCwiZXhwIjoxNzY3MzEyMTIwfQ.ZmFrZS1zaWduYXR1cmUtbm90LXZlcmlmaWVk",
+        "access_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3Qta2V5LTEifQ.eyJpc3MiOiJodHRwczovL2F1dGgub3BlbmFpLmNvbSIsInN1YiI6InVzZXJfY2hhcmxpZSIsImlhdCI6MTc2NzIyNTcyMCwiZXhwIjoxNzY3MzEyMTIwfQ.ZmFrZS1zaWduYXR1cmUtbm90LXZlcmlmaWVk",
+        "refresh_token": "rt_charlie_synthetic_0003",
+        "account_id": "acct-charlie-0003",
+        "email": "charlie@example.com"
+      }
+    }
+  ]
+}

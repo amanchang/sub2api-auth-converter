@@ -1,9 +1,4 @@
-__pycache__/
-*.py[cod]
-*.pyo
 node_modules/
-.venv/
-venv/
 
 # never commit real auth exports or converted output
 *.auth.json
@@ -14,3 +9,7 @@ samples-private/
 *.jsonl
 .DS_Store
 Thumbs.db
+
+# synthetic test assets must stay in the repo
+!test/fixtures/**
+!test/golden/**

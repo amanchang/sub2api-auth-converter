@@ -2,14 +2,16 @@
 
 **繁體中文** ｜ [简体中文](README.zh-CN.md) ｜ [English](README.en.md)
 
-![version](https://img.shields.io/badge/version-1.0.0-blue)
-![python](https://img.shields.io/badge/python-3.9%2B-3776AB)
+🌐 **線上轉換頁（不用安裝、資料不離開瀏覽器）**：<https://amanchang.github.io/sub2api-auth-converter/>
+
+![version](https://img.shields.io/badge/version-2.0.0-blue)
+![node](https://img.shields.io/badge/node-18%2B-339933)
 ![deps](https://img.shields.io/badge/dependencies-0-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
 把各式各樣的帳號授權（auth）匯出檔，轉成 **Sub2API 後台可以直接匯入的 JSON**。
 
-這是一個 **Codex / Claude 技能包（Skill）**，同時也是一支可以獨立執行的 Python 腳本。**零第三方依賴**，只要有 Python 3.9 以上就能跑。
+這是一個 **Codex / Claude 技能包（Skill）**，同時也是一支可以獨立執行的 Node 腳本，外加一個純前端的線上轉換頁。**零第三方依賴**，只要有 Node 18 以上就能跑。
 
 > 📖 **這份 README 是寫給完全的新手看的。**
 > 不會假設你懂 OAuth、JWT、JSON Lines。所有名詞都會先解釋，程式的每一段邏輯也都會用白話講一遍。
@@ -24,6 +26,7 @@
 - [為什麼需要這支工具](#為什麼需要這支工具)
 - [30 秒上手](#30-秒上手)
 - [安裝](#安裝)
+- [線上轉換頁與共用核心](#線上轉換頁與共用核心)
 - [完整流程圖](#完整流程圖)
 - [程式邏輯逐段講解](#程式邏輯逐段講解)
   - [設計構思：為什麼要有「中間格式」](#設計構思為什麼要有中間格式)
@@ -180,16 +183,17 @@ eyJhbGciOi....  .  eyJzdWIiOiIxMjM0.... .  SflKxwRJSMeKKF2QT4...
 ### 情境一：我有一堆帳號，要一次全部匯入
 
 ```bash
-python scripts/convert_sub2api_auth.py \\
-  --input  ./my-auth-exports \\
-  --mode   merged \\
-  --output ./sub2api.json
+node scripts/cli.mjs --input ./my-auth-exports --mode merged --output ./sub2api.json
 ```
 
-跑完你會看到：
+跑完你會看到一份 JSON 報告，重點是這幾個數字：
 
-```text
-Wrote 200 records to sub2api.json
+```json
+{
+  "counts": { "seen": 200, "converted": 200, "incomplete": 0 },
+  "files_written": 1,
+  "output": "./sub2api.json"
+}
 ```
 
 拿 `sub2api.json` 去 Sub2API 後台匯入即可。
@@ -197,10 +201,7 @@ Wrote 200 records to sub2api.json
 ### 情境二：我要一個一個測，先確認格式沒問題
 
 ```bash
-python scripts/convert_sub2api_auth.py \\
-  --input      ./my-auth-exports \\
-  --mode       split \\
-  --output-dir ./split-out
+node scripts/cli.mjs --input ./my-auth-exports --mode split --output-dir ./split-out
 ```
 
 會產生 `./split-out/user@example.com.json` 這樣一帳號一個檔。先拿一個檔測，成功再改用 merged 批量。
@@ -208,36 +209,38 @@ python scripts/convert_sub2api_auth.py \\
 ### 情境三：我有一份「已知可以匯入成功」的舊檔，想照它的欄位順序
 
 ```bash
-python scripts/convert_sub2api_auth.py \\
-  --input     ./my-auth-exports \\
-  --mode      merged \\
-  --output    ./sub2api.json \\
-  --reference ./known-good.json
+node scripts/cli.mjs --input ./my-auth-exports --mode merged --output ./sub2api.json --reference ./known-good.json
 ```
 
 腳本會讀 `known-good.json` 的第一筆，照它的欄位集合和順序輸出。
 
-> **Windows PowerShell 使用者注意兩件事**
+### 情境四：來源有幾筆是壞的，但我想先把好的轉出來
+
+```bash
+node scripts/cli.mjs --input ./my-auth-exports --mode merged --output ./sub2api.json --on-invalid skip
+```
+
+預設是 `--on-invalid abort`（遇到第一筆不合格就整批停下）。加上 `skip` 之後，壞的那幾筆會被列在報告的 `skipped` 陣列裡，好的照樣轉出。
+
+> **Windows PowerShell 使用者注意**
 >
-> 1. 如果 `python` 指令不存在，改用 `py -3`
-> 2. 如果看到 `UnicodeEncodeError: cp950`，先執行一次 `$env:PYTHONIOENCODING='utf-8'`
-> 3. PowerShell 的換行符號是反引號，不是 `\\`。最簡單的做法是**全部寫成一行**
+> 1. 上面的指令都寫成一行，PowerShell 直接貼上就能跑
+> 2. 如果你想分多行，PowerShell 的續行符號是反引號 `` ` ``，不是 `\`
+> 3. 確認 `node` 在 PATH 上：`node --version` 要看到 `v18` 或更高
 
 ---
 
 ## 安裝
 
-需求：**Python 3.9 或以上**。**不需要** `pip install` 任何套件。
+需求：**Node 18 或以上**。**不需要** `npm install` 任何套件（零第三方依賴）。
 
-### 步驟 1：確認 Python 版本
+### 步驟 1：確認 Node 版本
 
 ```bash
-python --version
-# Windows 若失敗，改試：
-py -3 --version
+node --version
 ```
 
-要看到 `Python 3.9.x` 或更高。
+要看到 `v18.x` 或更高。沒有 Node 的話去 <https://nodejs.org/> 裝 LTS 版即可。
 
 ### 步驟 2：下載
 
@@ -249,10 +252,67 @@ cd sub2api-auth-converter
 ### 步驟 3：確認能跑
 
 ```bash
-python scripts/convert_sub2api_auth.py --help
+node scripts/cli.mjs --help
 ```
 
 有印出參數說明就代表裝好了。
+
+### 步驟 4（選用）：跑一次自帶測試
+
+```bash
+node test/run.mjs
+```
+
+這會用 `test/fixtures/`（全部是合成的假 JWT，不含任何真實憑證）對比 `test/golden/` 的預期輸出。全綠代表你這台機器上的行為和 CI 一致。
+
+---
+
+## 線上轉換頁與共用核心
+
+如果你不想裝任何東西，可以直接開這一頁：
+
+<https://amanchang.github.io/sub2api-auth-converter/>
+
+### 它跟 CLI 是同一份程式
+
+這是本專案刻意的設計。轉換規則**只存在一個檔案** `docs/core.mjs`，CLI 和網頁都匯入它：
+
+```text
+                  docs/core.mjs
+           （唯一的轉換邏輯：純函式，
+            不讀檔、不寫檔、不碰 DOM、不連網）
+                        │
+            ┌───────────┴───────────┐
+            ▼                       ▼
+     scripts/cli.mjs          docs/ui.js
+     讀檔・寫檔・印報告      拖放・表單・下載 ZIP
+            │                       │
+            ▼                       ▼
+      SKILL.md 描述的            GitHub Pages
+      命令列行為                  給人手動用
+```
+
+所以不會出現「文件說一套、網頁做另一套」。改了 `core.mjs`，兩邊同時變；CI 的黃金檔對比會擋下任何非預期的行為漂移。
+
+> 💡 **為什麼 `core.mjs` 放在 `docs/` 而不是 `scripts/`？**
+> GitHub Pages 只會送出 `docs/` 底下的檔案。要讓網頁能載入核心，它就必須待在 `docs/`。
+> CLI 則反過來用 `import "../docs/core.mjs"` 去拿。路徑看起來有點怪，但換來的是**零建置步驟、零重複檔案**——不需要 webpack / rollup 之類的打包工具，也不會有兩份可能不同步的副本。這是刻意的取捨。
+
+### 網頁與 CLI 的差異（只有兩處）
+
+| 項目 | CLI | 網頁 |
+|---|---|---|
+| 遇到不合格記錄 | 預設 `abort`（整批停止） | 預設寬鬆（跳過並列出原因） |
+| 跳過規則（檔名含 `sub2api` 等） | 靜默跳過 | 顯示提示，可按「我確定要納入」覆蓋 |
+
+兩者都能切換：CLI 用 `--on-invalid skip`，網頁在卡片②選「嚴格」。**規則本身完全相同**，差的只是預設值。
+
+### 隱私
+
+- 頁面載入完成後**零對外請求**。你可以打開 DevTools 的 Network 分頁自己確認，或乾脆**先斷網再用**
+- 沒有追蹤、沒有 Cookie、不會把檔案傳到任何地方
+- 畫面上**不顯示任何 token 值或片段**；失敗記錄的 email 會遮罩成 `b****@example.com`
+- `localStorage` 只存語言偏好一項，不存檔案內容
 
 ---
 
@@ -271,21 +331,21 @@ python scripts/convert_sub2api_auth.py --help
                                |
                                v
                  +-------------------------------+
-                 |   iter_source_records()       |   <-- 讀取層
+                 |   parseSource()               |   <-- 讀取層
                  |   - folder scan + skip rules  |
                  |   - json / jsonl / text sniff |
                  +---------------+---------------+
                                  |
                                  v
                  +-------------------------------+
-                 |   unwrap_record()             |   <-- 攤平層
+                 |   unwrapRecord()              |   <-- 攤平層
                  |   flatten nested export:      |
                  |   context < account < creds   |
                  +---------------+---------------+
                                  |
                                  v
                  +-------------------------------+
-                 |   normalize_record()          |   <-- 正規化層
+                 |   normalizeRecord()           |   <-- 正規化層
                  |                               |
                  |   access_token --> jwt decode |
                  |        iat  --> last_refresh  |
@@ -294,13 +354,13 @@ python scripts/convert_sub2api_auth.py --help
                  |                               |
                  |   required: access_token,     |
                  |   id_token, account_id, email |
-                 |   missing -> raise ValueError |
+                 |   missing -> invalid report   |
                  +------+-----------------+------+
                         |                 |
         --mode merged   |                 |   --mode split
                         v                 v
       +---------------------------+   +--------------------------+
-      |  data_payload()           |   |  one file per account    |
+      |  dataPayload()            |   |  one file per account    |
       |                           |   |                          |
       |  { type: "sub2api-data",  |   |  <email>.json            |
       |    version: 1,            |   |  flat normalized fields  |
@@ -324,7 +384,7 @@ python scripts/convert_sub2api_auth.py --help
 
 這一節是本 README 的核心。看完你應該能**自己改這支腳本**。
 
-腳本只有一個檔案：`scripts/convert_sub2api_auth.py`，約 250 行，分成四層。
+程式分成兩個檔案：核心 `docs/core.mjs`（所有轉換規則）加上薄殼 `scripts/cli.mjs`（讀檔、寫檔、印報告）。核心本身分成四層。
 
 ### 設計構思：為什麼要有「中間格式」
 
@@ -357,24 +417,24 @@ python scripts/convert_sub2api_auth.py --help
 格式E ─┘
 
 → 5 段讀取 + 2 段輸出 = 7 段程式
-→ 欄位規則只有一個地方（normalize_record）
+→ 欄位規則只有一個地方（normalizeRecord）
 ```
 
 **中間格式就是那十個固定欄位**（程式裡叫 `DEFAULT_FIELDS`）：
 
-```python
-DEFAULT_FIELDS = [
-    "id_token",
-    "client_id",
-    "access_token",
-    "refresh_token",
-    "account_id",
-    "last_refresh",
-    "email",
-    "type",
-    "expired",
-    "password",
-]
+```js
+export const DEFAULT_FIELDS = [
+  "id_token",
+  "client_id",
+  "access_token",
+  "refresh_token",
+  "account_id",
+  "last_refresh",
+  "email",
+  "type",
+  "expired",
+  "password",
+];
 ```
 
 **好處有三個：**
@@ -389,7 +449,7 @@ DEFAULT_FIELDS = [
 
 ### 第 1 步：找出所有帳號資料（讀取層）
 
-**負責的函式**：`iter_source_records()` → `parse_jsonish_file()` → `expand_top_level()`
+**負責的函式**：`loadRecords()`（在 `cli.mjs`）→ `detectSkipHint()` → `parseSource()` → `expandTopLevel()`
 
 #### 白話說明
 
@@ -408,9 +468,9 @@ DEFAULT_FIELDS = [
   │        ├─ 檔名含 "sub2api" ？        → 跳過（那是輸出檔，不是來源）
   │        ├─ 檔名以 "combined_" 開頭？  → 跳過（那是彙總檔）
   │        ├─ 檔案開頭是 "[" ？          → 跳過（那是陣列彙總，避免重複計算）
-  │        └─ 其他 → 交給 parse_jsonish_file()
+  │        └─ 其他 → 交給 parseSource()
   │
-  └─ 否 → 直接交給 parse_jsonish_file()
+  └─ 否 → 直接交給 parseSource()
 ```
 
 #### 這三個跳過規則為什麼重要（新手最常踩的坑）
@@ -436,33 +496,33 @@ my-auth-exports/
 
 所以這三條規則不是潔癖，是**避免自己吃自己的輸出**。這是所有「掃描資料夾」型工具都必須處理的問題。
 
-#### `parse_jsonish_file()`：怎麼判斷檔案格式
+#### `parseSource()`：怎麼判斷檔案格式
 
 ```text
-讀進整個檔案文字（用 utf-8-sig，自動處理 BOM）
+讀進整個檔案文字（讀完後移除開頭的 \uFEFF，也就是 BOM）
   │
   ├─ 空白檔案？ → 回傳空清單
   │
-  ├─ 試著整檔 json.loads()
+  ├─ 試著整檔 JSON.parse()
   │    │
-  │    ├─ 成功 → 交給 expand_top_level() 決定怎麼展開
+  │    ├─ 成功 → 交給 expandTopLevel() 決定怎麼展開
   │    │
-  │    └─ 失敗（JSONDecodeError）→ 那大概是 JSONL 或文字匯出
+  │    └─ 失敗（SyntaxError）→ 那大概是 JSONL 或文字匯出
   │         │
   │         └─ 逐行掃描
   │              ├─ 該行不是以 "{" 開頭 → 跳過（標題、空行、分隔線）
-  │              └─ 是 → json.loads(該行)，解析失敗就報錯並指出檔名
+  │              └─ 是 → JSON.parse(該行)，解析失敗就報錯並指出檔名
 ```
 
 **設計重點：「先試最嚴格的解法，失敗才降級」**。這叫 **sniffing（嗅探）**。
 
 它讓使用者不需要用參數告訴腳本「我這是 JSONL 喔」——腳本自己試出來。
 
-> 💡 `utf-8-sig` 是什麼？
+> 💡 BOM 是什麼？
 > 有些 Windows 程式存 UTF-8 檔案時，會在開頭偷偷塞三個看不見的位元組（叫 BOM）。
-> 用普通 `utf-8` 讀會多出一個怪字元導致解析失敗，用 `utf-8-sig` 會自動吃掉它。
+> 讀進來會變成一個 `\uFEFF` 字元，直接 `JSON.parse()` 會失敗。核心的 `stripBom()` 用 `text.replace(/^\uFEFF/, "")` 把它移掉——這是 Python 的 `utf-8-sig` 在 JavaScript 裡的等價做法。
 
-#### `expand_top_level()`：頂層是物件時怎麼辦
+#### `expandTopLevel()`：頂層是物件時怎麼辦
 
 檔案解析成功後，頂層可能是：
 
@@ -494,7 +554,7 @@ my-auth-exports/
 
 ### 第 2 步：把巢狀結構壓平（攤平層）
 
-**負責的函式**：`unwrap_record()`
+**負責的函式**：`unwrapRecord()`
 
 #### 白話說明
 
@@ -504,13 +564,13 @@ my-auth-exports/
 
 **情況 A：帶著 `_export_context` 的多帳號拆分結果**
 
-```python
-merged = dict(context)      # 1. 先放最外層的共用欄位
-merged.update(account)      # 2. 再蓋上帳號自己的欄位
-merged.update(credentials)  # 3. 最後蓋上 credentials 裡的欄位
+```js
+const merged = Object.assign({}, context);  // 1. 先放最外層的共用欄位
+Object.assign(merged, account);             // 2. 再蓋上帳號自己的欄位
+Object.assign(merged, credentials);         // 3. 最後蓋上 credentials 裡的欄位
 ```
 
-**`update()` 的意思是「有同名欄位就覆蓋」**。所以優先順序是：
+**`Object.assign()` 的意思是「有同名欄位就覆蓋」**。所以優先順序是：
 
 ```text
 credentials  >  account  >  context
@@ -535,7 +595,7 @@ credentials: { "access_token": "eyJ...", "client_id": "CCC" }
 
 單帳號的巢狀匯出，例如 `{ "accounts": [ { "credentials": {...} } ] }`。同樣三層合併。
 
-> ⚠️ 這裡**只取 `accounts[0]`**。如果你的檔案裡有多筆帳號，會由第 1 步的 `expand_top_level()` 先拆開（條件是長度 > 1）。長度剛好等於 1 的時候才會走到這裡。
+> ⚠️ 這裡**只取 `accounts[0]`**。如果你的檔案裡有多筆帳號，會由第 1 步的 `expandTopLevel()` 先拆開（條件是長度 > 1）。長度剛好等於 1 的時候才會走到這裡。
 
 **情況 C：本來就是平的**
 
@@ -543,31 +603,40 @@ credentials: { "access_token": "eyJ...", "client_id": "CCC" }
 
 #### 防呆
 
-```python
-if not isinstance(record, dict):
-    raise ValueError("Each source record must be a JSON object.")
+```js
+if (!record || typeof record !== "object" || Array.isArray(record)) {
+  return { ok: false, reasons: ["not_an_object"] };
+}
 ```
 
-如果某筆不是物件（例如是字串或數字），**立刻停止並報錯**，不會默默跳過。
+如果某筆不是物件（例如是字串或數字），核心**不會整支拋錯**，而是把這一筆標成不合格、原因 `not_an_object`，交由呼叫端決定怎麼處理。
 
-**這是本專案的一致態度：寧願吵，不要靜靜產生半殘的資料。** 因為半殘資料匯入後才失敗，除錯成本高得多。
+**為什麼改成這樣？** 因為同一份核心要同時服務 CLI 和網頁：
+
+| 呼叫端 | 預設行為 | 理由 |
+|---|---|---|
+| CLI | `abort`：看到第一筆不合格就整批停止並回報 | 批次作業要嘛全對，要嘛立刻修來源 |
+| 網頁 | 跳過該筆，其餘照轉，並在畫面列出原因 | 500 筆壞 3 筆，不該讓人整批重來 |
+
+**本專案的態度沒變：寧願吵，不要靜靜產生半殘的資料。** 差別只在「吵的方式」——CLI 是中止並回傳非 0 的 exit code，網頁是把每一筆的失敗原因攤在表格上。兩邊都不會默默丟掉資料。
 
 ---
 
 ### 第 3 步：湊出十個欄位（正規化層）
 
-**負責的函式**：`normalize_record()`，搭配 `jwt_payload()`、`first_present()`、`fmt_epoch()`
+**負責的函式**：`normalizeRecord()`，搭配 `jwtPayload()`、`firstPresent()`、`fmtEpoch()`
 
 這是整支程式**最核心**的一段。
 
-#### 核心工具：`first_present()`
+#### 核心工具：`firstPresent()`
 
-```python
-def first_present(*values):
-    for value in values:
-        if value is not None and value != "":
-            return value
-    return ""
+```js
+function firstPresent(...values) {
+  for (const v of values) {
+    if (v !== null && v !== undefined && v !== "") return v;
+  }
+  return "";
+}
 ```
 
 白話：**依序試每個來源，回傳第一個「有內容」的**。全都沒有就回空字串。
@@ -615,40 +684,51 @@ password
 
 但 `access_token` 本身就是 JWT，中間段的 payload 一定含 `exp` 和 `iat`——**答案就在資料裡面，只是要解出來**。
 
-```python
-def jwt_payload(token):
-    if not token or token.count(".") < 2:
-        return {}                    # 不是 JWT，直接放棄
-    try:
-        payload = token.split(".")[1]           # 取中間那段
-        payload += "=" * (-len(payload) % 4)    # 補足 Base64 padding
-        raw = base64.urlsafe_b64decode(payload.encode("ascii"))
-        return json.loads(raw.decode("utf-8"))
-    except Exception:
-        return {}                    # 解不出來就回空字典，不中斷流程
+```js
+export function jwtPayload(token) {
+  if (typeof token !== "string") return {};
+  const parts = token.split(".");
+  if (parts.length < 3) return {};              // 不是 JWT，直接放棄
+  try {
+    // base64urlToUtf8()：先把 - / _ 換回 + / /，補足 padding，再交給 atob()
+    const value = JSON.parse(base64urlToUtf8(parts[1]));
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  } catch {
+    return {};                                  // 解不出來就回空物件，不中斷流程
+  }
+}
 ```
 
 三個細節值得學：
 
-1. **`token.count(".") < 2`** — 先檢查是不是 JWT，不是就直接放棄，不要浪費時間解析
-2. **`"=" * (-len(payload) % 4)`** — Base64 長度必須是 4 的倍數。JWT 為了縮短通常會把結尾的 `=` 砍掉，所以要補回來。這行數學的意思是「還差幾個才滿 4 個」
-3. **`except Exception: return {}`** — 解 JWT 失敗**不應該讓整個程式當掉**。回空字典，後面的 `first_present()` 自然會往下找別的來源
+1. **`parts.length < 3`** — 先檢查是不是 JWT，不是就直接放棄，不要浪費時間解析
+2. **`"=".repeat((4 - (s.length % 4)) % 4)`** — Base64 長度必須是 4 的倍數。JWT 為了縮短通常會把結尾的 `=` 砍掉，所以要補回來。這行數學的意思是「還差幾個才滿 4 個」
+3. **`catch { return {} }`** — 解 JWT 失敗**不應該讓整個程式當掉**。回空物件，後面的 `firstPresent()` 自然會往下找別的來源
 
-> 💡 為什麼是 `urlsafe_b64decode` 而不是 `b64decode`？
+> 💡 為什麼不能直接 `atob()`？
 > 標準 Base64 會用到 `+` 和 `/` 兩個字元，但它們在網址裡有特殊意義。
-> JWT 用的是 URL-safe 變體，把它們換成 `-` 和 `_`。所以要用對應的解碼函式。
+> JWT 用的是 URL-safe 變體，把它們換成 `-` 和 `_`。所以要先把 `-`／`_` 換回 `+`／`/`，補足 padding，再交給 `atob()`。
 
-#### 時間格式化：`fmt_epoch()`
+#### 時間格式化：`fmtEpoch()`
 
-```python
-TAIPEI = timezone(timedelta(hours=8))
+```js
+const TAIPEI_OFFSET_SECONDS = 8 * 60 * 60;
 
-def fmt_epoch(value):
-    return (datetime
-            .fromtimestamp(int(value), tz=timezone.utc)   # 先當成 UTC
-            .astimezone(TAIPEI)                            # 轉台北時區
-            .strftime("%Y-%m-%dT%H:%M:%S+08:00"))          # 格式化
+export function fmtEpoch(value) {
+  const n = Math.trunc(Number(value));
+  if (!Number.isFinite(n)) return "";
+  const d = new Date((n + TAIPEI_OFFSET_SECONDS) * 1000);   // 先自己加 8 小時
+  if (Number.isNaN(d.getTime())) return "";
+  const p = (x, w = 2) => String(x).padStart(w, "0");
+  return (
+    p(d.getUTCFullYear(), 4) + "-" + p(d.getUTCMonth() + 1) + "-" + p(d.getUTCDate()) +
+    "T" + p(d.getUTCHours()) + ":" + p(d.getUTCMinutes()) + ":" + p(d.getUTCSeconds()) +
+    "+08:00"                                               // 字面值，不是算出來的
+  );
+}
 ```
+
+**移植到瀏覽器最容易踩的陷阱就在這裡。** JavaScript 沒有 Python 的 `astimezone()`；只要用了 `getHours()`、`toLocaleString()` 這類方法，輸出就會跟著**看網頁的人所在的時區**跑掉。所以這裡自己加 8 小時、全部用 `getUTC*` 取值，`+08:00` 直接寫死成字串。
 
 **為什麼要固定台北時區？**
 
@@ -660,15 +740,23 @@ def fmt_epoch(value):
 
 #### 必填欄位檢查
 
-```python
-required_keys = ["access_token", "id_token", "account_id", "email"]
-missing = [key for key in required_keys if not normalized.get(key)]
-if missing:
-    label = source.get("email") or source.get("name") or "<unknown>"
-    raise ValueError(f"Record {label} is missing required fields: {', '.join(missing)}")
+```js
+export const REQUIRED_FIELDS = ["access_token", "id_token", "account_id", "email"];
+
+const missing = REQUIRED_FIELDS.filter((key) => !normalized[key]);
+if (missing.length) {
+  return {
+    ok: false,
+    reasons: missing.map((key) => "missing_" + key),
+    label: source.email || source.name || "<unknown>",
+    emailMasked: maskEmail(source.email || ""),
+  };
+}
 ```
 
-這四個欄位少任一個 → **整支程式停下來報錯**。
+注意這裡**沒有拋錯**，而是回傳一個「這筆不合格、原因是這些」的結果物件。核心的鐵律是：**永遠不為單一筆資料中斷**。要不要因此停下整批，是呼叫端的決定——CLI 預設停、網頁預設跳過並列表。
+
+這四個欄位少任一個，這筆就不合格：
 
 | 欄位 | 少了會怎樣 |
 |---|---|
@@ -677,11 +765,14 @@ if missing:
 | `account_id` | 無法對應到後台的帳號實體 |
 | `email` | 無法辨識這是誰；split 模式也沒辦法取檔名 |
 
-**設計取捨**：也可以「跳過壞資料、繼續跑好資料」。但本專案選擇**整批中止**，理由是：
+**設計取捨**：一批壞資料有兩種合理反應——「立刻停下來，逼你去修來源」，或「跳過壞的、把好的做完、事後給你一張清單」。哪一種對，取決於你在做什麼。
 
-> 一批 200 個帳號如果有 3 個壞的，你會希望立刻知道並修好來源，而不是拿到 197 個然後三天後才發現少了 3 個。
+> CLI 預設**整批中止**：你在跑批次自動化，200 個帳號有 3 個壞的，你會希望立刻知道並修好來源，而不是拿到 197 個然後三天後才發現少了 3 個。
+> 網頁預設**跳過並回報**：你在手動轉一份 500 筆的檔案，不該因為 3 筆壞的就要你整批重來。
 
-錯誤訊息會印出**是哪個 email 缺哪些欄位**，方便你直接去修。
+兩邊用的是**同一份核心**，差別只是 `options.onInvalid` 的預設值。CLI 也能用 `--on-invalid skip` 切成寬鬆模式。
+
+中止時的錯誤訊息會印出**是哪個 email、在哪個檔案的第幾筆、缺哪些欄位**，方便你直接去修。
 
 ---
 
@@ -689,7 +780,7 @@ if missing:
 
 到這裡，每筆資料都已經是乾淨的十個欄位了。接下來看你要哪種輸出。
 
-#### merged 模式：`data_payload()`
+#### merged 模式：`dataPayload()`
 
 它做兩件事。
 
@@ -718,12 +809,12 @@ email          ─────────────► extra.email
 
 **「空值就省略」為什麼重要？**
 
-```python
-if item.get("refresh_token"):
-    credentials["refresh_token"] = item["refresh_token"]
+```js
+if (item.refresh_token) credentials.refresh_token = item.refresh_token;
+if (item.expired) credentials.expires_at = item.expired;
 ```
 
-不是寫成 `credentials["refresh_token"] = item.get("refresh_token", "")`。
+不是寫成 `credentials.refresh_token = item.refresh_token || ""`。
 
 因為某些後台看到 `"refresh_token": ""`（空字串）會嘗試用它去換 token 然後失敗；而**欄位根本不存在**時反而會正確地判定「這個帳號沒有 refresh token」。
 
@@ -731,13 +822,13 @@ if item.get("refresh_token"):
 
 **第二件：包上外層信封**
 
-```python
+```js
 {
-    "type": "sub2api-data",     # 固定標識，後台靠這個認格式
-    "version": 1,               # 格式版本
-    "exported_at": "...Z",      # UTC 時間戳
-    "proxies": [],              # 代理清單，本工具不處理，固定空陣列
-    "accounts": [ ... ]         # 上面那些帳號物件
+  type: "sub2api-data",     // 固定標識，後台靠這個認格式
+  version: 1,               // 格式版本
+  exported_at: "...Z",      // UTC 時間戳
+  proxies: [],              // 代理清單，本工具不處理，固定空陣列
+  accounts: [ ... ]         // 上面那些帳號物件
 }
 ```
 
@@ -750,43 +841,47 @@ if item.get("refresh_token"):
 
 檔名要處理非法字元：
 
-```python
-def safe_email_filename(email):
-    if not email:
-        raise ValueError("Cannot create split filename: missing email.")
-    safe = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", email.strip())
-    return f"{safe}.json"
+```js
+export function safeEmailFilename(email) {
+  const s = String(email || "").trim();
+  if (!s) return "";                                       // 沒有 email → 回空字串
+  return s.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_") + ".json";
+}
 ```
 
-那串正則涵蓋 Windows 檔名禁用字元 `< > : " / \ | ? *` 以及所有控制字元（`\x00`–`\x1f`），全部換成底線。
+那串正則涵蓋 Windows 檔名禁用字元 `< > : " / \ | ? *` 以及所有控制字元（`\u0000`–`\u001f`），全部換成底線。
 
 email 通常不會有這些字元，但**如果來源資料被污染，這裡就是最後一道防線**——避免產生詭異檔名或觸發路徑穿越問題。
 
+沒有 email 時回傳空字串而不是拋錯，是為了守住核心的鐵律：**不為單一筆資料中斷**。真正遇到這種情況時，`convert()` 會退回用 `account-1.json`、`account-2.json` 這種序號檔名——不過實務上很難走到這裡，因為 `email` 本身就是必填欄位，缺 email 的記錄早在前一關就被判為不合格了。
+
 #### 覆寫保護
 
-```python
-if args.output.resolve() == args.input.resolve():
-    raise ValueError("Refusing to overwrite the input file.")
+```js
+if (path.resolve(args.output) === path.resolve(args.input)) {
+  throw new Error("Refusing to overwrite the input file.");
+}
 ```
 
-用 `.resolve()` 把兩邊都轉成絕對路徑再比對，所以 `./a.json` 和 `a.json` 會被認出是同一個檔。
+用 `path.resolve()` 把兩邊都轉成絕對路徑再比對，所以 `./a.json` 和 `a.json` 會被認出是同一個檔。
 
 **這條檢查救的是：手滑把輸出指到輸入，原始資料被覆蓋且無法復原。**
 
 #### 最外層的錯誤處理
 
-```python
-if __name__ == "__main__":
-    try:
-        raise SystemExit(main())
-    except Exception as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
-        raise SystemExit(1)
+```js
+try {
+  process.exitCode = main();
+} catch (err) {
+  console.error("ERROR: " + (err && err.message ? err.message : String(err)));
+  process.exitCode = 1;
+}
 ```
 
 - 錯誤訊息印到 **stderr**（標準錯誤），不是 stdout。這樣你可以把正常輸出導向檔案，錯誤還是會顯示在螢幕上
 - **exit code 1** 代表失敗。這讓你可以寫成 shell script 自動判斷成功失敗
-- **不印 traceback**（那一大串 `File "...", line 123`）。因為對使用者來說 `ERROR: Record a@example.com is missing required fields: id_token` 才有用
+- **不印 stack trace**（那一大串 `at ... (file:line:col)`）。因為對使用者來說 `ERROR: Record a@example.com ... is missing required fields: id_token` 才有用
+- 這一段在 `scripts/cli.mjs`，**不在核心裡**。核心是純函式，連 `process` 都不碰
 
 ---
 
@@ -883,7 +978,7 @@ merged 模式下，這些欄位是寫死的，來源不影響它們：
 | `rate_multiplier` | `1` | 速率倍率 |
 | `auto_pause_on_expired` | `true` | 過期自動暫停 |
 
-> 這些預設值如果不符合你的需求，改 `data_payload()` 裡的字典即可，改一處全部生效。
+> 這些預設值如果不符合你的需求，改 `docs/core.mjs` 裡 `dataPayload()` 的物件即可，改一處全部生效（CLI 與網頁同時生效）。
 
 ---
 
@@ -896,26 +991,29 @@ merged 模式下，這些欄位是寫死的，來源不影響它們：
 | `--output` | merged 時必填 | 合併輸出的 `.json` 路徑 |
 | `--output-dir` | split 時建議填 | 拆檔輸出目錄；未填則預設輸入所在目錄 |
 | `--reference` | ❌ | 參考 JSON，沿用其欄位集合與欄位順序 |
+| `--on-invalid` | ❌ | `abort`（預設）遇到第一筆不合格就停；`skip` 跳過不合格的並在報告中列出 |
 
 ### `--reference` 到底在幹嘛
 
 假設你有一份**已知匯入成功**的舊檔。你希望新產出的檔案「欄位一模一樣、順序一模一樣」，方便用 diff 比對。
 
-```python
-def reference_fields(path):
-    if not path:
-        return DEFAULT_FIELDS       # 沒給就用內建的十個欄位
-    ref = load_json(path)
-    if isinstance(ref, list):
-        if not ref:
-            raise ValueError("Reference JSON array is empty.")
-        ref = ref[0]                # 陣列就取第一筆當範本
-    if not isinstance(ref, dict):
-        raise ValueError("Reference JSON must be an object or a non-empty array of objects.")
-    return list(ref.keys())         # 回傳它的 key 順序
+```js
+export function referenceFields(parsed) {
+  let ref = parsed;
+  if (Array.isArray(ref)) {
+    if (!ref.length) throw new Error("Reference JSON array is empty.");
+    ref = ref[0];                 // 陣列就取第一筆當範本
+  }
+  if (!ref || typeof ref !== "object") {
+    throw new Error("Reference JSON must be an object or a non-empty array of objects.");
+  }
+  return Object.keys(ref);        // 回傳它的 key 順序
+}
 ```
 
-Python 3.7 之後字典會**保持插入順序**，所以 `list(ref.keys())` 拿到的就是原檔的欄位順序。
+注意它吃的是**已經解析好的值**，不是檔案路徑——讀檔是 `scripts/cli.mjs` 的事，核心不碰檔案系統。沒給 `--reference` 時，CLI 直接用內建的 `DEFAULT_FIELDS` 十個欄位。
+
+JavaScript 物件的字串 key 會**保持插入順序**，所以 `Object.keys(ref)` 拿到的就是原檔的欄位順序。
 
 **注意**：這只影響 `--mode split` 的欄位集合與順序。merged 模式的結構是固定的（因為 Sub2API 規定死了）。
 
@@ -979,14 +1077,14 @@ Python 3.7 之後字典會**保持插入順序**，所以 `list(ref.keys())` 拿
 
 | 護欄 | 行為 | 實作位置 |
 |---|---|---|
-| 不覆蓋來源 | `--output` 與 `--input` 相同路徑時直接拋錯 | `main()` |
+| 不覆蓋來源 | `--output` 與 `--input` 相同路徑時直接拋錯 | `main()`（`cli.mjs`） |
 | 不外洩 token | 狀態訊息只印數量、路徑、欄位名，絕不印 token 值 | 全程 |
-| 不產生半殘資料 | 必填欄位缺失即中止 | `normalize_record()` |
-| 空 refresh token | 允許存在，但在 merged credentials 中**省略** | `data_payload()` |
-| 檔名消毒 | 非法字元換成底線 | `safe_email_filename()` |
-| 不吃自己的輸出 | 跳過 `sub2api*` / `combined_*` / `[` 開頭 | `iter_source_records()` |
-| 版控隔離 | `.gitignore` 已排除 `sub2api.json`、`out/`、`*.jsonl`、`__pycache__/` | `.gitignore` |
-| 不連網 | 整支腳本沒有任何網路呼叫 | — |
+| 不產生半殘資料 | 必填欄位缺失即判為不合格 | `normalizeRecord()` |
+| 空 refresh token | 允許存在，但在 merged credentials 中**省略** | `dataPayload()` |
+| 檔名消毒 | 非法字元換成底線 | `safeEmailFilename()` |
+| 不吃自己的輸出 | 跳過 `sub2api*` / `combined_*` / `[` 開頭 | `detectSkipHint()` |
+| 版控隔離 | `.gitignore` 已排除 `sub2api.json`、`out/`、`output/`、`*.jsonl`、`samples-private/`，但保留 `test/fixtures/`、`test/golden/` | `.gitignore` |
+| 不連網 | 核心與 CLI 都沒有任何網路呼叫；線上頁面載入後也是零請求 | — |
 
 ### ⚠️ 一個帳號的 refresh token 是單一持有者
 
@@ -1016,16 +1114,16 @@ invalid_grant / Refresh token has been revoked
 
 | 錯誤訊息 | 原因 | 處理 |
 |---|---|---|
-| `Record <x> is missing required fields: ...` | 該筆缺 `access_token` / `id_token` / `account_id` / `email` | 補齊來源資料，或先剔除該筆 |
+| `Record <x> (<檔名>, record N) is missing required fields: ...` | 該筆缺 `access_token` / `id_token` / `account_id` / `email`，且目前是 `--on-invalid abort` | 補齊來源資料、剔除該筆，或改用 `--on-invalid skip` |
 | `No JSON records found in input.` | 輸入為空、全被跳過規則濾掉、或路徑錯 | 確認路徑；確認檔名沒有含 `sub2api` |
 | `Refusing to overwrite the input file.` | `--output` 指到 `--input` | 換一個輸出路徑 |
 | `--output is required for merged mode.` | merged 模式沒給 `--output` | 補上參數 |
-| `Cannot create split filename: missing email.` | split 模式下某筆沒有 email | 補 email 或改用 merged |
+| `--mode must be merged|split` | `--mode` 拼錯或給了別的值 | 只能填 `merged` 或 `split` |
+| `--on-invalid must be abort|skip` | `--on-invalid` 給了別的值 | 只能填 `abort` 或 `skip` |
+| `unknown argument: --xxx` | 參數拼錯 | 用 `node scripts/cli.mjs --help` 對一下 |
 | `Reference JSON array is empty.` | `--reference` 給了空陣列 | 換一個非空的參考檔 |
-| `Each source record must be a JSON object.` | 來源某筆不是物件（字串／數字） | 檢查來源檔內容 |
-| `Failed to parse JSON line in ...` | JSONL 某行不是合法 JSON | 用訊息裡的檔名去找那行修掉 |
-| `UnicodeEncodeError: cp950` | Windows 終端編碼 | 先設 `$env:PYTHONIOENCODING='utf-8'` |
-| `python: command not found` | PATH 沒有 python | Windows 改用 `py -3` |
+| `Failed to parse JSON line in ... (line N)` | JSONL 第 N 行不是合法 JSON | 依訊息裡的檔名與行號去修 |
+| `node: command not found` | PATH 沒有 Node | 安裝 Node.js LTS（18 或更新） |
 
 ### 「跑完了但匯入還是失敗」怎麼查
 
@@ -1057,7 +1155,7 @@ invalid_grant / Refresh token has been revoked
 1. **數量**：輸出帳號數 == 來源帳號數（扣掉你有意剔除的）
 2. **JSON 合法**：
    ```bash
-   python -c "import json,sys;json.load(open(sys.argv[1],encoding='utf-8'))" sub2api.json
+   node -e "JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'))" sub2api.json
    ```
    沒有輸出就是合法。
 3. **頂層形狀**：merged 必須是**物件**且含 `accounts`，不是陣列
@@ -1097,7 +1195,7 @@ invalid_grant / Refresh token has been revoked
 | **Unix 時間戳** | 從 1970-01-01 起算的秒數 |
 | **JSON** | 用文字描述資料的格式 |
 | **JSONL** | 一行一個 JSON 物件的檔案 |
-| **BOM** | 檔案開頭看不見的標記位元組，需用 `utf-8-sig` 處理 |
+| **BOM** | 檔案開頭看不見的標記位元組，讀檔後把開頭的 `\uFEFF` 移除即可 |
 | **canonical model** | 中間格式，所有輸入先轉成它，再轉成各種輸出 |
 | **DataPayload** | Sub2API 匯入時要的那個外層信封物件 |
 | **stdout / stderr** | 標準輸出 / 標準錯誤，兩條不同的輸出管道 |
@@ -1111,9 +1209,10 @@ invalid_grant / Refresh token has been revoked
 
 ```text
 <你的技能根目錄>/sub2api-auth-converter/
-├── SKILL.md                        ← AI 讀這個決定何時使用
-├── agents/openai.yaml              ← 技能中介資料
-└── scripts/convert_sub2api_auth.py ← 實際執行的腳本
+├── SKILL.md            ← AI 讀這個決定何時使用
+├── agents/openai.yaml  ← 技能中介資料
+├── docs/core.mjs       ← 唯一的轉換邏輯（線上頁面也在這個目錄）
+└── scripts/cli.mjs     ← 實際執行的薄殼
 ```
 
 之後你就可以直接用自然語言下指令。觸發語句範例：
@@ -1138,7 +1237,7 @@ AI 會自己判斷該用 merged 還是 split、該帶哪些參數。
 | **MINOR** | 新增輸入形狀、新增參數 | 向下相容，舊指令照樣能跑 |
 | **PATCH** | 修錯字、修邊界行為 | 無感升級 |
 
-目前版本：**1.0.0**
+目前版本：**2.0.0**
 
 ---
 

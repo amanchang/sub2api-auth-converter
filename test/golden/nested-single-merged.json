@@ -1,0 +1,27 @@
+{
+  "type": "sub2api-data",
+  "version": 1,
+  "proxies": [],
+  "accounts": [
+    {
+      "name": "charlie@example.com",
+      "platform": "openai",
+      "type": "oauth",
+      "credentials": {
+        "access_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3Qta2V5LTEifQ.eyJpc3MiOiJodHRwczovL2F1dGgub3BlbmFpLmNvbSIsInN1YiI6InVzZXJfY2hhcmxpZSIsImlhdCI6MTc2NzIyNTcyMCwiZXhwIjoxNzY3MzEyMTIwfQ.ZmFrZS1zaWduYXR1cmUtbm90LXZlcmlmaWVk",
+        "id_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3Qta2V5LTEifQ.eyJpc3MiOiJodHRwczovL2F1dGgub3BlbmFpLmNvbSIsInN1YiI6InVzZXJfY2hhcmxpZSIsImVtYWlsIjoiY2hhcmxpZUBleGFtcGxlLmNvbSIsImlhdCI6MTc2NzIyNTcyMCwiZXhwIjoxNzY3MzEyMTIwfQ.ZmFrZS1zaWduYXR1cmUtbm90LXZlcmlmaWVk",
+        "chatgpt_account_id": "acct-charlie-0003",
+        "client_id": "app_SINGLE001",
+        "refresh_token": "rt_charlie_synthetic_0003",
+        "expires_at": "2026-01-02T08:02:00+08:00"
+      },
+      "extra": {
+        "email": "charlie@example.com"
+      },
+      "concurrency": 10,
+      "priority": 1,
+      "rate_multiplier": 1,
+      "auto_pause_on_expired": true
+    }
+  ]
+}

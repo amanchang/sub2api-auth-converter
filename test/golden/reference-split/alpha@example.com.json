@@ -1,0 +1,7 @@
+{
+  "email": "alpha@example.com",
+  "access_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3Qta2V5LTEifQ.eyJpc3MiOiJodHRwczovL2F1dGgub3BlbmFpLmNvbSIsInN1YiI6InVzZXJfYWxwaGEiLCJpYXQiOjE3NjcyMjU2MDAsImV4cCI6MTc2NzMxMjAwMCwiaHR0cHM6Ly9hcGkub3BlbmFpLmNvbS9wcm9maWxlIjp7ImVtYWlsIjoiYWxwaGFAZXhhbXBsZS5jb20ifSwiaHR0cHM6Ly9hcGkub3BlbmFpLmNvbS9hdXRoIjp7ImNoYXRncHRfYWNjb3VudF9pZCI6ImFjY3QtYWxwaGEtMDAwMSJ9fQ.ZmFrZS1zaWduYXR1cmUtbm90LXZlcmlmaWVk",
+  "refresh_token": "rt_alpha_synthetic_0001",
+  "account_id": "acct-alpha-0001",
+  "type": "codex"
+}

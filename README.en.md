@@ -2,14 +2,16 @@
 
 [繁體中文](README.md) ｜ [简体中文](README.zh-CN.md) ｜ **English**
 
-![version](https://img.shields.io/badge/version-1.0.0-blue)
-![python](https://img.shields.io/badge/python-3.9%2B-3776AB)
+🌐 **Online converter (no install, data never leaves your browser)**: <https://amanchang.github.io/sub2api-auth-converter/>
+
+![version](https://img.shields.io/badge/version-2.0.0-blue)
+![node](https://img.shields.io/badge/node-18%2B-339933)
 ![deps](https://img.shields.io/badge/dependencies-0-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
 Convert account authorization ("auth") exports of many different shapes into **JSON that the Sub2API dashboard can import directly**.
 
-This is a **Codex / Claude skill package**, and also a standalone Python script. **Zero third-party dependencies** — Python 3.9+ is all you need.
+This is a **Codex / Claude skill package**, a standalone Node script, and a client-side online converter page. **Zero third-party dependencies** — Node 18+ is all you need.
 
 > 📖 **This README is written for complete beginners.**
 > It does not assume you know OAuth, JWT, or JSON Lines. Every term is explained first, and every part of the program's logic is walked through in plain language.
@@ -24,6 +26,7 @@ This is a **Codex / Claude skill package**, and also a standalone Python script.
 - [Why this tool exists](#why-this-tool-exists)
 - [30-second start](#30-second-start)
 - [Installation](#installation)
+- [Online page and the shared core](#online-page-and-the-shared-core)
 - [Full pipeline diagram](#full-pipeline-diagram)
 - [Program logic, walked through](#program-logic-walked-through)
   - [Design rationale: why an intermediate format](#design-rationale-why-an-intermediate-format)
@@ -180,16 +183,17 @@ This script handles all four: **it collapses five input shapes into one intermed
 ### Case 1: I have a pile of accounts and want to import them all at once
 
 ```bash
-python scripts/convert_sub2api_auth.py \\
-  --input  ./my-auth-exports \\
-  --mode   merged \\
-  --output ./sub2api.json
+node scripts/cli.mjs --input ./my-auth-exports --mode merged --output ./sub2api.json
 ```
 
-You will see:
+You get a JSON report; these are the numbers that matter:
 
-```text
-Wrote 200 records to sub2api.json
+```json
+{
+  "counts": { "seen": 200, "converted": 200, "incomplete": 0 },
+  "files_written": 1,
+  "output": "./sub2api.json"
+}
 ```
 
 Import `sub2api.json` into the Sub2API dashboard.
@@ -197,10 +201,7 @@ Import `sub2api.json` into the Sub2API dashboard.
 ### Case 2: I want to test one at a time and confirm the format first
 
 ```bash
-python scripts/convert_sub2api_auth.py \\
-  --input      ./my-auth-exports \\
-  --mode       split \\
-  --output-dir ./split-out
+node scripts/cli.mjs --input ./my-auth-exports --mode split --output-dir ./split-out
 ```
 
 This produces one file per account, e.g. `./split-out/user@example.com.json`. Test one, then switch to merged for the batch.
@@ -208,36 +209,38 @@ This produces one file per account, e.g. `./split-out/user@example.com.json`. Te
 ### Case 3: I have a known-good older file and want to match its field order
 
 ```bash
-python scripts/convert_sub2api_auth.py \\
-  --input     ./my-auth-exports \\
-  --mode      merged \\
-  --output    ./sub2api.json \\
-  --reference ./known-good.json
+node scripts/cli.mjs --input ./my-auth-exports --mode merged --output ./sub2api.json --reference ./known-good.json
 ```
 
 The script reads the first record of `known-good.json` and mirrors its field set and order.
 
-> **Two notes for Windows PowerShell users**
+### Case 4: some source records are broken, but I want the good ones now
+
+```bash
+node scripts/cli.mjs --input ./my-auth-exports --mode merged --output ./sub2api.json --on-invalid skip
+```
+
+The default is `--on-invalid abort` (stop the whole batch on the first unusable record). With `skip`, the broken records are listed in the report's `skipped` array and the good ones are still written.
+
+> **Notes for Windows PowerShell users**
 >
-> 1. If `python` is not on PATH, use `py -3`
-> 2. If you see `UnicodeEncodeError: cp950`, run `$env:PYTHONIOENCODING='utf-8'` first
-> 3. PowerShell's line-continuation character is a backtick, not `\\`. The simplest fix is to put the whole command on one line
+> 1. The commands above are single-line, so PowerShell can run them as-is
+> 2. If you want to split them, PowerShell's continuation character is a backtick `` ` ``, not `\`
+> 3. Make sure `node` is on PATH: `node --version` should print `v18` or newer
 
 ---
 
 ## Installation
 
-Requirement: **Python 3.9+**. **No** `pip install` needed.
+Requirement: **Node 18+**. **No** `npm install` needed (zero third-party dependencies).
 
-### Step 1: check your Python version
+### Step 1: check your Node version
 
 ```bash
-python --version
-# On Windows, if that fails:
-py -3 --version
+node --version
 ```
 
-You want `Python 3.9.x` or newer.
+You want `v18.x` or newer. If you do not have Node, grab the LTS build from <https://nodejs.org/>.
 
 ### Step 2: clone
 
@@ -249,10 +252,67 @@ cd sub2api-auth-converter
 ### Step 3: confirm it runs
 
 ```bash
-python scripts/convert_sub2api_auth.py --help
+node scripts/cli.mjs --help
 ```
 
 If the options print, you are set.
+
+### Step 4 (optional): run the bundled tests
+
+```bash
+node test/run.mjs
+```
+
+This compares conversions of `test/fixtures/` (all synthetic fake JWTs, no real credentials) against the expected output in `test/golden/`. All green means your machine behaves exactly like CI.
+
+---
+
+## Online page and the shared core
+
+If you would rather not install anything, open this page:
+
+<https://amanchang.github.io/sub2api-auth-converter/>
+
+### It is literally the same code as the CLI
+
+That is a deliberate design choice. The conversion rules live in **exactly one file**, `docs/core.mjs`, which both the CLI and the page import:
+
+```text
+                  docs/core.mjs
+        (the only conversion logic: pure functions,
+         no fs, no DOM, no network, no process)
+                        │
+            ┌───────────┴───────────┐
+            ▼                       ▼
+     scripts/cli.mjs          docs/ui.js
+     read・write・report      drag-drop・form・ZIP
+            │                       │
+            ▼                       ▼
+      the CLI contract           GitHub Pages
+      described in SKILL.md      for humans
+```
+
+So the docs cannot say one thing while the page does another. Change `core.mjs` and both sides change together; the golden-file comparison in CI blocks any unintended behavioural drift.
+
+> 💡 **Why is `core.mjs` under `docs/` instead of `scripts/`?**
+> GitHub Pages only serves files under `docs/`. For the page to load the core, the core has to live there.
+> The CLI reaches back for it with `import "../docs/core.mjs"`. The path looks slightly odd, but it buys **zero build steps and zero duplicated files** — no webpack/rollup, and no second copy that could drift. It is an intentional trade-off.
+
+### The only two differences between the page and the CLI
+
+| Aspect | CLI | Page |
+|---|---|---|
+| Unusable record | defaults to `abort` (stop the batch) | defaults to lenient (skip and list the reason) |
+| Skip rules (filename contains `sub2api`, etc.) | silently skipped | shown as a hint with an "include anyway" button |
+
+Both are switchable: `--on-invalid skip` on the CLI, the "strict" radio in card ② on the page. **The rules themselves are identical**; only the default differs.
+
+### Privacy
+
+- **Zero outbound requests** once the page has loaded. Verify it yourself in the DevTools Network tab, or simply **go offline before using it**
+- No tracking, no cookies, nothing is uploaded anywhere
+- **No token value or fragment is ever displayed**; emails of failed records are masked as `b****@example.com`
+- `localStorage` holds only your language preference, never file contents
 
 ---
 
@@ -271,21 +331,21 @@ If the options print, you are set.
                                |
                                v
                  +-------------------------------+
-                 |   iter_source_records()       |   <-- reading layer
+                 |   parseSource()               |   <-- reading layer
                  |   - folder scan + skip rules  |
                  |   - json / jsonl / text sniff |
                  +---------------+---------------+
                                  |
                                  v
                  +-------------------------------+
-                 |   unwrap_record()             |   <-- flattening layer
+                 |   unwrapRecord()              |   <-- flattening layer
                  |   flatten nested export:      |
                  |   context < account < creds   |
                  +---------------+---------------+
                                  |
                                  v
                  +-------------------------------+
-                 |   normalize_record()          |   <-- normalization layer
+                 |   normalizeRecord()           |   <-- normalization layer
                  |                               |
                  |   access_token --> jwt decode |
                  |        iat  --> last_refresh  |
@@ -294,13 +354,13 @@ If the options print, you are set.
                  |                               |
                  |   required: access_token,     |
                  |   id_token, account_id, email |
-                 |   missing -> raise ValueError |
+                 |   missing -> invalid report   |
                  +------+-----------------+------+
                         |                 |
         --mode merged   |                 |   --mode split
                         v                 v
       +---------------------------+   +--------------------------+
-      |  data_payload()           |   |  one file per account    |
+      |  dataPayload()            |   |  one file per account    |
       |                           |   |                          |
       |  { type: "sub2api-data",  |   |  <email>.json            |
       |    version: 1,            |   |  flat normalized fields  |
@@ -324,7 +384,7 @@ If that looks dense, the next section explains every layer in plain language.
 
 This section is the heart of the README. After reading it you should be able to **modify the script yourself**.
 
-There is only one file: `scripts/convert_sub2api_auth.py`, about 250 lines, in four layers.
+The program is two files: the core `docs/core.mjs` (every conversion rule) plus the thin shell `scripts/cli.mjs` (read, write, report). The core itself has four layers.
 
 ### Design rationale: why an intermediate format
 
@@ -357,24 +417,24 @@ format D ─┤       canonical model      └──► split  (one file per acc
 format E ─┘
 
 → 5 readers + 2 renderers = 7 routines
-→ field rules live in exactly one place (normalize_record)
+→ field rules live in exactly one place (normalizeRecord)
 ```
 
 **The canonical model is those ten fixed fields** (`DEFAULT_FIELDS` in the code):
 
-```python
-DEFAULT_FIELDS = [
-    "id_token",
-    "client_id",
-    "access_token",
-    "refresh_token",
-    "account_id",
-    "last_refresh",
-    "email",
-    "type",
-    "expired",
-    "password",
-]
+```js
+export const DEFAULT_FIELDS = [
+  "id_token",
+  "client_id",
+  "access_token",
+  "refresh_token",
+  "account_id",
+  "last_refresh",
+  "email",
+  "type",
+  "expired",
+  "password",
+];
 ```
 
 **Three benefits:**
@@ -389,7 +449,7 @@ This is a well-known pattern, sometimes called **Hub-and-Spoke**, sometimes **Ca
 
 ### Step 1: find every account record (reading layer)
 
-**Functions**: `iter_source_records()` → `parse_jsonish_file()` → `expand_top_level()`
+**Functions involved**: `loadRecords()` (in `cli.mjs`) → `detectSkipHint()` → `parseSource()` → `expandTopLevel()`
 
 #### In plain language
 
@@ -408,9 +468,9 @@ Is --input a folder?
   │        ├─ filename contains "sub2api"?    → skip (that's an output file)
   │        ├─ filename starts with "combined_"? → skip (that's an aggregate)
   │        ├─ file starts with "["?            → skip (array aggregate, avoids double counting)
-  │        └─ otherwise → hand to parse_jsonish_file()
+  │        └─ otherwise → hand to parseSource()
   │
-  └─ no → hand straight to parse_jsonish_file()
+  └─ no → hand straight to parseSource()
 ```
 
 #### Why those three skip rules matter (the most common beginner trap)
@@ -436,33 +496,33 @@ my-auth-exports/
 
 So these rules are not fussiness — they stop the tool **from eating its own output**. Every folder-scanning tool has to solve this.
 
-#### `parse_jsonish_file()`: how the format is detected
+#### `parseSource()`: how the format is detected
 
 ```text
-read the whole file as text (utf-8-sig, so BOM is handled)
+read the whole file as text (then strip a leading \uFEFF, i.e. the BOM)
   │
   ├─ empty file? → return an empty list
   │
-  ├─ try json.loads() on the whole file
+  ├─ try JSON.parse() on the whole file
   │    │
-  │    ├─ success → hand to expand_top_level() to decide how to expand
+  │    ├─ success → hand to expandTopLevel() to decide how to expand
   │    │
-  │    └─ failure (JSONDecodeError) → probably JSONL or a text export
+  │    └─ failure (SyntaxError) → probably JSONL or a text export
   │         │
   │         └─ scan line by line
   │              ├─ line does not start with "{" → skip (heading, blank, separator)
-  │              └─ it does → json.loads(line); on failure, error out naming the file
+  │              └─ it does → JSON.parse(line); on failure, error out naming the file
 ```
 
 **Design principle: try the strictest interpretation first, fall back only on failure.** This is called **sniffing**.
 
 It means the user never has to tell the script "this one is JSONL" — the script works it out.
 
-> 💡 What is `utf-8-sig`?
+> 💡 What is a BOM?
 > Some Windows programs prepend three invisible bytes (a BOM) when saving UTF-8.
-> Reading with plain `utf-8` leaves a stray character that breaks parsing; `utf-8-sig` strips it automatically.
+> Once read, that becomes a `\uFEFF` character and `JSON.parse()` fails outright. The core's `stripBom()` removes it with `text.replace(/^\uFEFF/, "")` — the JavaScript equivalent of Python's `utf-8-sig`.
 
-#### `expand_top_level()`: what to do when the top level is an object
+#### `expandTopLevel()`: what to do when the top level is an object
 
 Once the file parses, the top level could be:
 
@@ -494,7 +554,7 @@ If you only pull out `accounts`, every record loses `client_id` and `type`. So t
 
 ### Step 2: flatten nested structures (flattening layer)
 
-**Function**: `unwrap_record()`
+**Function**: `unwrapRecord()`
 
 #### In plain language
 
@@ -504,13 +564,13 @@ At this point a record may still be "a box inside a box". This layer **opens eve
 
 **Case A: a split record carrying `_export_context`**
 
-```python
-merged = dict(context)      # 1. start with the outermost shared fields
-merged.update(account)      # 2. overlay the account's own fields
-merged.update(credentials)  # 3. overlay the credentials fields last
+```js
+const merged = Object.assign({}, context);  // 1. start with the outermost shared fields
+Object.assign(merged, account);             // 2. overlay the account's own fields
+Object.assign(merged, credentials);         // 3. overlay the credentials fields last
 ```
 
-**`update()` means "overwrite on name collision"**, so precedence is:
+**`Object.assign()` means "same key wins by overwriting"**. So the precedence is:
 
 ```text
 credentials  >  account  >  context
@@ -535,7 +595,7 @@ result:      { "type": "codex", "email": "a@x.com",
 
 A single-account nested export, e.g. `{ "accounts": [ { "credentials": {...} } ] }`. Same three-level merge.
 
-> ⚠️ This path takes **only `accounts[0]`**. If your file holds several accounts, Step 1's `expand_top_level()` splits them first (its condition is length > 1). Length exactly 1 is what reaches here.
+> ⚠️ This path takes **only `accounts[0]`**. If your file holds several accounts, Step 1's `expandTopLevel()` splits them first (its condition is length > 1). Length exactly 1 is what reaches here.
 
 **Case C: already flat**
 
@@ -543,31 +603,40 @@ Returned unchanged.
 
 #### Guard
 
-```python
-if not isinstance(record, dict):
-    raise ValueError("Each source record must be a JSON object.")
+```js
+if (!record || typeof record !== "object" || Array.isArray(record)) {
+  return { ok: false, reasons: ["not_an_object"] };
+}
 ```
 
-If a record is not an object (a string, a number), **stop immediately** rather than silently skipping.
+If a record is not an object (a string, a number), the core **does not throw**. It marks that one record as invalid with reason `not_an_object` and lets the caller decide.
 
-**That is this project's consistent stance: be loud, never quietly emit half-broken data.** Half-broken data fails at import time, where debugging is far more expensive.
+**Why the change?** Because one core now serves both the CLI and the page:
+
+| Caller | Default | Rationale |
+|---|---|---|
+| CLI | `abort`: stop the whole batch on the first invalid record and report it | A batch job is either fully correct or the source gets fixed now |
+| Page | Skip that record, convert the rest, list the reasons on screen | 3 bad rows out of 500 should not force a full redo |
+
+**The project's stance is unchanged: be loud, never quietly emit half-broken data.** Only the *way* it is loud differs — the CLI aborts with a non-zero exit code, the page lays every failure reason out in a table. Neither silently drops data.
 
 ---
 
 ### Step 3: assemble the ten fields (normalization layer)
 
-**Function**: `normalize_record()`, with helpers `jwt_payload()`, `first_present()`, `fmt_epoch()`
+**Function**: `normalizeRecord()`, with helpers `jwtPayload()`, `firstPresent()`, `fmtEpoch()`
 
 This is the **core** of the program.
 
-#### The key helper: `first_present()`
+#### The key helper: `firstPresent()`
 
-```python
-def first_present(*values):
-    for value in values:
-        if value is not None and value != "":
-            return value
-    return ""
+```js
+function firstPresent(...values) {
+  for (const v of values) {
+    if (v !== null && v !== undefined && v !== "") return v;
+  }
+  return "";
+}
 ```
 
 Plain language: **try each source in order, return the first one that has content**. Return an empty string if none do.
@@ -615,40 +684,51 @@ Many exports **simply omit** expiry, giving you only `access_token`. Without thi
 
 But `access_token` *is* a JWT, and its payload always carries `exp` and `iat` — **the answer is already in the data, it just has to be decoded**.
 
-```python
-def jwt_payload(token):
-    if not token or token.count(".") < 2:
-        return {}                    # not a JWT, give up
-    try:
-        payload = token.split(".")[1]           # take the middle segment
-        payload += "=" * (-len(payload) % 4)    # restore Base64 padding
-        raw = base64.urlsafe_b64decode(payload.encode("ascii"))
-        return json.loads(raw.decode("utf-8"))
-    except Exception:
-        return {}                    # undecodable → empty dict, keep going
+```js
+export function jwtPayload(token) {
+  if (typeof token !== "string") return {};
+  const parts = token.split(".");
+  if (parts.length < 3) return {};              // not a JWT, give up
+  try {
+    // base64urlToUtf8(): swap - / _ back to + / /, restore padding, then atob()
+    const value = JSON.parse(base64urlToUtf8(parts[1]));
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  } catch {
+    return {};                                  // undecodable -> empty object, keep going
+  }
+}
 ```
 
 Three details worth learning:
 
-1. **`token.count(".") < 2`** — check it looks like a JWT first; do not waste effort parsing something that is not
-2. **`"=" * (-len(payload) % 4)`** — Base64 length must be a multiple of 4. JWTs strip trailing `=` to stay short, so it has to be restored. That arithmetic reads as "how many more to reach a multiple of 4"
-3. **`except Exception: return {}`** — a failed JWT decode **must not crash the program**. Returning an empty dict lets `first_present()` fall through to other sources
+1. **`parts.length < 3`** — check it looks like a JWT first; do not waste effort parsing something that is not
+2. **`"=".repeat((4 - (s.length % 4)) % 4)`** — Base64 length must be a multiple of 4. JWTs strip trailing `=` to stay short, so it has to be restored. That arithmetic reads as "how many more to reach a multiple of 4"
+3. **`catch { return {} }`** — a failed JWT decode **must not crash the program**. Returning an empty object lets `firstPresent()` fall through to other sources
 
-> 💡 Why `urlsafe_b64decode` rather than `b64decode`?
+> 💡 Why not call `atob()` directly?
 > Standard Base64 uses `+` and `/`, both of which have special meaning in URLs.
-> JWT uses the URL-safe variant with `-` and `_`, so the matching decoder is required.
+> JWT uses the URL-safe variant with `-` and `_`, so those must be swapped back to `+`/`/` and the padding restored before `atob()` will accept the string.
 
-#### Time formatting: `fmt_epoch()`
+#### Time formatting: `fmtEpoch()`
 
-```python
-TAIPEI = timezone(timedelta(hours=8))
+```js
+const TAIPEI_OFFSET_SECONDS = 8 * 60 * 60;
 
-def fmt_epoch(value):
-    return (datetime
-            .fromtimestamp(int(value), tz=timezone.utc)   # interpret as UTC
-            .astimezone(TAIPEI)                            # convert to Taipei
-            .strftime("%Y-%m-%dT%H:%M:%S+08:00"))          # format
+export function fmtEpoch(value) {
+  const n = Math.trunc(Number(value));
+  if (!Number.isFinite(n)) return "";
+  const d = new Date((n + TAIPEI_OFFSET_SECONDS) * 1000);   // shift by 8h ourselves
+  if (Number.isNaN(d.getTime())) return "";
+  const p = (x, w = 2) => String(x).padStart(w, "0");
+  return (
+    p(d.getUTCFullYear(), 4) + "-" + p(d.getUTCMonth() + 1) + "-" + p(d.getUTCDate()) +
+    "T" + p(d.getUTCHours()) + ":" + p(d.getUTCMinutes()) + ":" + p(d.getUTCSeconds()) +
+    "+08:00"                                               // a literal, not computed
+  );
+}
 ```
+
+**This is the easiest trap to fall into when porting to the browser.** JavaScript has no equivalent of Python's `astimezone()`; reaching for `getHours()` or `toLocaleString()` makes the output depend on **whatever timezone the visitor happens to be in**. Hence the manual 8-hour shift, the `getUTC*` accessors, and `+08:00` hard-coded as a string.
 
 **Why hard-code Taipei?**
 
@@ -660,15 +740,23 @@ Example output: `2026-08-08T20:00:00+08:00`
 
 #### Required-field check
 
-```python
-required_keys = ["access_token", "id_token", "account_id", "email"]
-missing = [key for key in required_keys if not normalized.get(key)]
-if missing:
-    label = source.get("email") or source.get("name") or "<unknown>"
-    raise ValueError(f"Record {label} is missing required fields: {', '.join(missing)}")
+```js
+export const REQUIRED_FIELDS = ["access_token", "id_token", "account_id", "email"];
+
+const missing = REQUIRED_FIELDS.filter((key) => !normalized[key]);
+if (missing.length) {
+  return {
+    ok: false,
+    reasons: missing.map((key) => "missing_" + key),
+    label: source.email || source.name || "<unknown>",
+    emailMasked: maskEmail(source.email || ""),
+  };
+}
 ```
 
-Miss any one of the four → **the program stops with an error**.
+Note that this **does not throw**. It returns a result object saying "this record is unusable, and here is why". The core's iron rule is: **never abort for a single record**. Whether that should stop the whole batch is the caller's decision — the CLI stops by default, the web page skips and lists.
+
+A record missing any one of these four is unusable:
 
 | Field | Consequence if missing |
 |---|---|
@@ -677,11 +765,14 @@ Miss any one of the four → **the program stops with an error**.
 | `account_id` | Cannot bind to the dashboard's account entity |
 | `email` | Cannot identify the account; split mode also has no filename |
 
-**The trade-off**: the alternative is "skip bad records, keep the good ones". This project deliberately **aborts the whole batch**, because:
+**The trade-off**: there are two reasonable responses to a bad batch — "stop now and force the source to be fixed", or "skip the bad ones, finish the good ones, and hand over a list afterwards". Which is right depends on what you are doing.
 
-> If 3 of 200 accounts are broken, you want to know now and fix the source — not receive 197 and discover the gap three days later.
+> The CLI **aborts the batch** by default: in batch automation, if 3 of 200 accounts are broken you want to know now and fix the source — not receive 197 and discover the gap three days later.
+> The web page **skips and reports** by default: hand-converting a 500-record file should not restart from scratch because 3 records are bad.
 
-The error message names **which email is missing which fields**, so you can fix the source directly.
+Both sides run **the same core**; only the default of `options.onInvalid` differs. The CLI can switch to the lenient behaviour with `--on-invalid skip`.
+
+When it does abort, the message names **which email, which file, which record number, and which fields are missing**, so the source can be fixed directly.
 
 ---
 
@@ -689,7 +780,7 @@ The error message names **which email is missing which fields**, so you can fix 
 
 By now every record is a clean set of ten fields. What happens next depends on the mode.
 
-#### merged mode: `data_payload()`
+#### merged mode: `dataPayload()`
 
 It does two things.
 
@@ -718,12 +809,12 @@ Note that `account_id` is **renamed to `chatgpt_account_id`** inside credentials
 
 **Why "omit if empty" matters**
 
-```python
-if item.get("refresh_token"):
-    credentials["refresh_token"] = item["refresh_token"]
+```js
+if (item.refresh_token) credentials.refresh_token = item.refresh_token;
+if (item.expired) credentials.expires_at = item.expired;
 ```
 
-Not `credentials["refresh_token"] = item.get("refresh_token", "")`.
+Not `credentials.refresh_token = item.refresh_token || ""`.
 
 Because some backends that see `"refresh_token": ""` will try to redeem the empty string and fail, whereas an **absent field** is correctly interpreted as "this account has no refresh token".
 
@@ -731,13 +822,13 @@ Because some backends that see `"refresh_token": ""` will try to redeem the empt
 
 **Second: wrap the outer envelope**
 
-```python
+```js
 {
-    "type": "sub2api-data",     # fixed marker the backend keys off
-    "version": 1,               # format version
-    "exported_at": "...Z",      # UTC timestamp
-    "proxies": [],              # proxy list; unused here, always empty
-    "accounts": [ ... ]         # the account objects above
+  type: "sub2api-data",     // fixed marker the backend keys off
+  version: 1,               // format version
+  exported_at: "...Z",      // UTC timestamp
+  proxies: [],              // proxy list; unused here, always empty
+  accounts: [ ... ]         // the account objects above
 }
 ```
 
@@ -750,43 +841,47 @@ No envelope. Ten flat fields written to one file per account, named after the em
 
 Filenames need sanitizing:
 
-```python
-def safe_email_filename(email):
-    if not email:
-        raise ValueError("Cannot create split filename: missing email.")
-    safe = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", email.strip())
-    return f"{safe}.json"
+```js
+export function safeEmailFilename(email) {
+  const s = String(email || "").trim();
+  if (!s) return "";                                       // no email -> empty string
+  return s.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_") + ".json";
+}
 ```
 
-That pattern covers the Windows-forbidden characters `< > : " / \ | ? *` plus every control character (`\x00`–`\x1f`), replacing each with an underscore.
+That pattern covers the Windows-forbidden characters `< > : " / \ | ? *` plus every control character (`\u0000`–`\u001f`), replacing each with an underscore.
 
 Emails rarely contain those, but **if source data is tainted, this is the last line of defence** against bizarre filenames or path-traversal behaviour.
 
+Returning an empty string instead of throwing upholds the core's iron rule: **never abort for a single record**. If it ever happens, `convert()` falls back to sequential names such as `account-1.json` and `account-2.json` — though in practice this path is hard to reach, because `email` is itself a required field, so a record without one is rejected one step earlier.
+
 #### Overwrite protection
 
-```python
-if args.output.resolve() == args.input.resolve():
-    raise ValueError("Refusing to overwrite the input file.")
+```js
+if (path.resolve(args.output) === path.resolve(args.input)) {
+  throw new Error("Refusing to overwrite the input file.");
+}
 ```
 
-`.resolve()` normalizes both sides to absolute paths first, so `./a.json` and `a.json` are recognized as the same file.
+`path.resolve()` normalizes both sides to absolute paths first, so `./a.json` and `a.json` are recognized as the same file.
 
 **What this check saves you from: a slip of the hand pointing output at input, destroying the original data irrecoverably.**
 
 #### Top-level error handling
 
-```python
-if __name__ == "__main__":
-    try:
-        raise SystemExit(main())
-    except Exception as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
-        raise SystemExit(1)
+```js
+try {
+  process.exitCode = main();
+} catch (err) {
+  console.error("ERROR: " + (err && err.message ? err.message : String(err)));
+  process.exitCode = 1;
+}
 ```
 
 - Errors go to **stderr**, not stdout — so you can redirect normal output to a file and still see failures on screen
 - **Exit code 1** signals failure, making the script usable inside shell automation
-- **No traceback** is printed. For a user, `ERROR: Record a@example.com is missing required fields: id_token` is the useful message, not twenty lines of `File "...", line 123`
+- **No stack trace** is printed. For a user, `ERROR: Record a@example.com ... is missing required fields: id_token` is the useful message, not twenty lines of `at ... (file:line:col)`
+- This block lives in `scripts/cli.mjs`, **not in the core**. The core is pure functions and does not even touch `process`
 
 ---
 
@@ -883,7 +978,7 @@ In merged mode these are hard-coded; the source does not influence them:
 | `rate_multiplier` | `1` | Rate multiplier |
 | `auto_pause_on_expired` | `true` | Auto-pause when expired |
 
-> If these defaults do not suit you, edit the dictionary in `data_payload()` — one edit, applied everywhere.
+> If these defaults do not suit you, edit the object literal in `dataPayload()` inside `docs/core.mjs` — one edit applies everywhere, CLI and page alike.
 
 ---
 
@@ -896,26 +991,29 @@ In merged mode these are hard-coded; the source does not influence them:
 | `--output` | required for merged | Path of the merged `.json` |
 | `--output-dir` | recommended for split | Output directory; defaults to the input's directory |
 | `--reference` | ❌ | Reference JSON whose field set and order should be preserved |
+| `--on-invalid` | ❌ | `abort` (default) stops at the first unusable record; `skip` drops it and lists it in the report |
 
 ### What `--reference` is actually for
 
 Suppose you have an older file that **is known to import successfully**. You want the new output to have exactly the same fields in exactly the same order, so a diff is meaningful.
 
-```python
-def reference_fields(path):
-    if not path:
-        return DEFAULT_FIELDS       # not supplied → use the built-in ten
-    ref = load_json(path)
-    if isinstance(ref, list):
-        if not ref:
-            raise ValueError("Reference JSON array is empty.")
-        ref = ref[0]                # an array → take the first record as template
-    if not isinstance(ref, dict):
-        raise ValueError("Reference JSON must be an object or a non-empty array of objects.")
-    return list(ref.keys())         # return its key order
+```js
+export function referenceFields(parsed) {
+  let ref = parsed;
+  if (Array.isArray(ref)) {
+    if (!ref.length) throw new Error("Reference JSON array is empty.");
+    ref = ref[0];                 // an array -> take the first record as template
+  }
+  if (!ref || typeof ref !== "object") {
+    throw new Error("Reference JSON must be an object or a non-empty array of objects.");
+  }
+  return Object.keys(ref);        // return its key order
+}
 ```
 
-Since Python 3.7 dictionaries **preserve insertion order**, so `list(ref.keys())` yields the original file's field order.
+Note that it takes an **already-parsed value**, not a file path — reading files is `scripts/cli.mjs`'s job; the core never touches the filesystem. Without `--reference`, the CLI simply uses the built-in ten `DEFAULT_FIELDS`.
+
+String keys on a JavaScript object **preserve insertion order**, so `Object.keys(ref)` yields the original file's field order.
 
 **Note**: this only affects the field set and order of `--mode split`. The merged structure is fixed, because Sub2API dictates it.
 
@@ -979,14 +1077,14 @@ Since Python 3.7 dictionaries **preserve insertion order**, so `list(ref.keys())
 
 | Guardrail | Behaviour | Where |
 |---|---|---|
-| Never overwrite input | Raises when `--output` equals `--input` | `main()` |
+| Never overwrite input | Raises when `--output` equals `--input` | `main()` (`cli.mjs`) |
 | Never leak tokens | Status messages print counts, paths, field names — never token values | throughout |
-| Never emit half-broken data | Aborts on missing required fields | `normalize_record()` |
-| Empty refresh token | Allowed, but **omitted** from merged credentials | `data_payload()` |
-| Filename sanitizing | Illegal characters become underscores | `safe_email_filename()` |
-| Never eat its own output | Skips `sub2api*` / `combined_*` / files starting with `[` | `iter_source_records()` |
-| Version-control isolation | `.gitignore` excludes `sub2api.json`, `out/`, `*.jsonl`, `__pycache__/` | `.gitignore` |
-| No network | The script makes no network calls at all | — |
+| Never emit half-broken data | A missing required field marks the record unusable | `normalizeRecord()` |
+| Empty refresh token | Allowed, but **omitted** from merged credentials | `dataPayload()` |
+| Filename sanitizing | Illegal characters become underscores | `safeEmailFilename()` |
+| Never eat its own output | Skips `sub2api*` / `combined_*` / files starting with `[` | `detectSkipHint()` |
+| Version-control isolation | `.gitignore` excludes `sub2api.json`, `out/`, `output/`, `*.jsonl`, `samples-private/`, while keeping `test/fixtures/` and `test/golden/` | `.gitignore` |
+| No network | Neither the core nor the CLI makes any network call; the online page issues zero requests after load | — |
 
 ### ⚠️ A refresh token has exactly one legitimate holder
 
@@ -1016,16 +1114,16 @@ invalid_grant / Refresh token has been revoked
 
 | Message | Cause | Fix |
 |---|---|---|
-| `Record <x> is missing required fields: ...` | Missing `access_token` / `id_token` / `account_id` / `email` | Complete the source, or drop that record |
+| `Record <x> (<file>, record N) is missing required fields: ...` | That record lacks `access_token` / `id_token` / `account_id` / `email` while `--on-invalid abort` is in effect | Complete the source, drop that record, or switch to `--on-invalid skip` |
 | `No JSON records found in input.` | Empty input, everything skipped, or wrong path | Check the path; check filenames do not contain `sub2api` |
 | `Refusing to overwrite the input file.` | `--output` points at `--input` | Choose a different output path |
 | `--output is required for merged mode.` | merged without `--output` | Add the option |
-| `Cannot create split filename: missing email.` | A record has no email in split mode | Add the email, or use merged |
+| `--mode must be merged|split` | `--mode` misspelled or given another value | Only `merged` or `split` are accepted |
+| `--on-invalid must be abort|skip` | `--on-invalid` given another value | Only `abort` or `skip` are accepted |
+| `unknown argument: --xxx` | Misspelled option | Check against `node scripts/cli.mjs --help` |
 | `Reference JSON array is empty.` | `--reference` given an empty array | Use a non-empty reference |
-| `Each source record must be a JSON object.` | A record is a string or number | Inspect the source file |
-| `Failed to parse JSON line in ...` | A JSONL line is not valid JSON | Use the filename in the message to find and fix that line |
-| `UnicodeEncodeError: cp950` | Windows terminal encoding | Set `$env:PYTHONIOENCODING='utf-8'` first |
-| `python: command not found` | python not on PATH | On Windows use `py -3` |
+| `Failed to parse JSON line in ... (line N)` | Line N of a JSONL file is not valid JSON | Use the filename and line number in the message to fix it |
+| `node: command not found` | Node is not on PATH | Install Node.js LTS (18 or newer) |
 
 ### "It ran fine but the import still fails"
 
@@ -1057,7 +1155,7 @@ After converting, confirm each item:
 1. **Count**: output account count == source account count (minus deliberate exclusions)
 2. **Valid JSON**:
    ```bash
-   python -c "import json,sys;json.load(open(sys.argv[1],encoding='utf-8'))" sub2api.json
+   node -e "JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'))" sub2api.json
    ```
    No output means valid.
 3. **Top-level shape**: merged must be an **object** containing `accounts`, not an array
@@ -1097,7 +1195,7 @@ After converting, confirm each item:
 | **Unix timestamp** | Seconds since 1970-01-01 |
 | **JSON** | A text format for describing data |
 | **JSONL** | A file with one JSON object per line |
-| **BOM** | Invisible marker bytes at a file's start; handled by `utf-8-sig` |
+| **BOM** | Invisible marker bytes at a file's start; handled by stripping a leading `\uFEFF` after reading |
 | **canonical model** | The intermediate format every input becomes before rendering |
 | **DataPayload** | The outer envelope object Sub2API's importer expects |
 | **stdout / stderr** | Standard output / standard error, two separate channels |
@@ -1111,9 +1209,10 @@ Drop the whole repo into your skills directory and Codex / Claude will load it:
 
 ```text
 <your skills root>/sub2api-auth-converter/
-├── SKILL.md                        ← the AI reads this to decide when to use the skill
-├── agents/openai.yaml              ← skill metadata
-└── scripts/convert_sub2api_auth.py ← the script that actually runs
+├── SKILL.md            ← the AI reads this to decide when to use the skill
+├── agents/openai.yaml  ← skill metadata
+├── docs/core.mjs       ← the single conversion implementation (the web page lives here too)
+└── scripts/cli.mjs     ← the thin shell that actually runs
 ```
 
 After that you can just ask in natural language. Example prompts:
@@ -1138,7 +1237,7 @@ The assistant decides merged vs split and which options to pass.
 | **MINOR** | New input shape, new option | Backwards compatible; old commands still work |
 | **PATCH** | Typos, edge-case fixes | Upgrade freely |
 
-Current version: **1.0.0**
+Current version: **2.0.0**
 
 ---
 

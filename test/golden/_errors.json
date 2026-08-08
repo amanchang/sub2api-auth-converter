@@ -1,0 +1,14 @@
+{
+  "missing-id-token": {
+    "exit_code": 1,
+    "stderr": "ERROR: Record bravo@example.com is missing required fields: id_token"
+  },
+  "empty": {
+    "exit_code": 1,
+    "stderr": "ERROR: No JSON records found in input."
+  },
+  "bad-syntax": {
+    "exit_code": 1,
+    "stderr": "ERROR: Failed to parse JSON line in C:\\Users\\user\\AppData\\Local\\Temp\\skill-repos\\sub2api-auth-converter\\test\\fixtures\\bad-syntax.json: Expecting property name enclosed in double quotes: line 1 column 19 (char 18)"
+  }
+}
