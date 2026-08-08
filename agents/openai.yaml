@@ -1,0 +1,3 @@
+display_name: Sub2API Auth Converter
+short_description: Convert auth exports to sub2api JSON.
+default_prompt: Convert the provided auth export into sub2api JSON, either merged into one file or split by email.

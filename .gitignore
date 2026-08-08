@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.pyo
+node_modules/
+.venv/
+venv/
+
+# never commit real auth exports or converted output
+*.auth.json
+sub2api.json
+out/
+output/
+samples-private/
+*.jsonl
+.DS_Store
+Thumbs.db
